@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MonkeyFace - AI-Powered Digital Actors</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --monkey-primary: #FF6B35;
+            --monkey-secondary: #FFB627;
+            --dark-bg: #0A0A0A;
+            --dark-card: #151515;
+            --text-primary: #FFFFFF;
+            --text-secondary: #B0B0B0;
+            --grid-unit: 8px;
+        }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background-color: var(--dark-bg);
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        /* Grid System */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 calc(var(--grid-unit) * 3);
+        }
+
+        /* Sticky Navigation */
+        nav {
+            position: sticky;
+            top: 0;
+            background-color: rgba(10, 10, 10, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 107, 53, 0.1);
+            z-index: 1000;
+            padding: calc(var(--grid-unit) * 3) 0;
+        }
+
+        .nav-content {
+            display: flex;
+            align-items: center;
+            gap: calc(var(--grid-unit) * 2);
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: calc(var(--grid-unit) * 2);
+        }
+
+        .logo {
+            width: 48px;
+            height: 48px;
+            object-fit: contain;
+        }
+
+        .brand-name {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        /* Hero Section */
+        .hero {
+            padding: calc(var(--grid-unit) * 15) 0;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: calc(var(--grid-unit) * 8);
+            align-items: center;
+        }
+
+        .hero-content h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 56px;
+            font-weight: 900;
+            line-height: 1.1;
+            margin-bottom: calc(var(--grid-unit) * 3);
+            background: linear-gradient(135deg, var(--monkey-primary), var(--monkey-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero-content p {
+            font-size: 20px;
+            color: var(--text-secondary);
+            margin-bottom: calc(var(--grid-unit) * 5);
+            line-height: 1.7;
+        }
+
+        .cta-button {
+            display: inline-block;
+            padding: calc(var(--grid-unit) * 2) calc(var(--grid-unit) * 6);
+            background: linear-gradient(135deg, var(--monkey-primary), var(--monkey-secondary));
+            color: var(--text-primary);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 18px;
+            font-weight: 700;
+            text-decoration: none;
+            border: none;
+            border-radius: calc(var(--grid-unit) * 1);
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .cta-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(255, 107, 53, 0.4);
+        }
+
+        .video-container {
+            position: relative;
+            border-radius: calc(var(--grid-unit) * 2);
+            overflow: hidden;
+            box-shadow: 0 16px 48px rgba(255, 107, 53, 0.2);
+            border: 2px solid rgba(255, 107, 53, 0.3);
+        }
+
+        .video-container video {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        /* Supporting Section */
+        .supporting {
+            padding: calc(var(--grid-unit) * 12) 0;
+            text-align: center;
+        }
+
+        .supporting h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 40px;
+            font-weight: 900;
+            margin-bottom: calc(var(--grid-unit) * 4);
+            color: var(--monkey-primary);
+        }
+
+        .supporting p {
+            font-size: 20px;
+            color: var(--text-secondary);
+            max-width: 900px;
+            margin: 0 auto;
+            line-height: 1.8;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.9);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background-color: var(--dark-card);
+            padding: calc(var(--grid-unit) * 6);
+            border-radius: calc(var(--grid-unit) * 2);
+            max-width: 500px;
+            width: 90%;
+            border: 2px solid rgba(255, 107, 53, 0.3);
+            position: relative;
+        }
+
+        .close-button {
+            position: absolute;
+            top: calc(var(--grid-unit) * 3);
+            right: calc(var(--grid-unit) * 3);
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 28px;
+            cursor: pointer;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            line-height: 1;
+        }
+
+        .close-button:hover {
+            color: var(--monkey-primary);
+            transform: rotate(90deg);
+        }
+
+        .modal-header {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 32px;
+            font-weight: 900;
+            margin-bottom: calc(var(--grid-unit) * 4);
+            color: var(--monkey-primary);
+        }
+
+        .form-group {
+            margin-bottom: calc(var(--grid-unit) * 3);
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: calc(var(--grid-unit) * 1);
+            font-weight: 600;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: calc(var(--grid-unit) * 2);
+            background-color: var(--dark-bg);
+            border: 1px solid rgba(255, 107, 53, 0.3);
+            border-radius: calc(var(--grid-unit) * 1);
+            color: var(--text-primary);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 16px;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--monkey-primary);
+            box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.1);
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: calc(var(--grid-unit) * 2);
+            margin-top: calc(var(--grid-unit) * 4);
+        }
+
+        .modal-actions button {
+            flex: 1;
+            padding: calc(var(--grid-unit) * 2);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+            border: none;
+            border-radius: calc(var(--grid-unit) * 1);
+            cursor: pointer;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, var(--monkey-primary), var(--monkey-secondary));
+            color: var(--text-primary);
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(255, 107, 53, 0.4);
+        }
+
+        .btn-cancel {
+            background-color: transparent;
+            color: var(--text-secondary);
+            border: 1px solid rgba(255, 107, 53, 0.3);
+        }
+
+        .btn-cancel:hover {
+            background-color: rgba(255, 107, 53, 0.1);
+        }
+
+        .message {
+            padding: calc(var(--grid-unit) * 2);
+            border-radius: calc(var(--grid-unit) * 1);
+            margin-bottom: calc(var(--grid-unit) * 3);
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .message.success {
+            background-color: rgba(76, 175, 80, 0.2);
+            border: 1px solid rgba(76, 175, 80, 0.5);
+            color: #4CAF50;
+        }
+
+        .message.error {
+            background-color: rgba(244, 67, 54, 0.2);
+            border: 1px solid rgba(244, 67, 54, 0.5);
+            color: #f44336;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero {
+                grid-template-columns: 1fr;
+                gap: calc(var(--grid-unit) * 6);
+                padding: calc(var(--grid-unit) * 8) 0;
+            }
+
+            .hero-content h1 {
+                font-size: 36px;
+            }
+
+            .hero-content p {
+                font-size: 18px;
+            }
+
+            .supporting h2 {
+                font-size: 28px;
+            }
+
+            .supporting p {
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav>
+        <div class="container">
+            <div class="nav-content">
+                <div class="logo-container">
+                    <img src="https://ceccojjvzimljcdltjxy.supabase.co/storage/v1/object/public/assets/monkey-face-logo/logo.png" alt="MonkeyFace Logo" class="logo">
+                    <span class="brand-name">MonkeyFace</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container" style="grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--grid-unit) * 8); align-items: center;">
+            <div class="hero-content">
+                <h1>AI-Powered Digital Actors Starring You</h1>
+                <p>Turn yourself or anyone into a hyper-realistic digital actor with your own voice, expressions, and personality. Your AI counterpart can launch products, teach lessons, create content, or entertain audiences — all while you stay behind the scenes.</p>
+                <button class="cta-button" onclick="openModal()">Join the Waitlist</button>
+            </div>
+            <div class="video-container">
+                <video autoplay loop muted playsinline>
+                    <source src="https://storage.googleapis.com/aibetween-video-exports/final-videos/19710ca0-2d76-4b88-ac1b-fd3242e41129/85255c8f-e59e-43f4-9d49-6d6da9737f8a.mp4" type="video/mp4">
+                    Your browser does not support the video tag.
+                </video>
+            </div>
+        </div>
+    </section>
+
+    <!-- Supporting Section -->
+    <section class="supporting">
+        <div class="container">
+            <h2>Build once. Perform endlessly.</h2>
+            <p>With advanced voice cloning, facial animation, and script-to-video generation, you can create fully customized videos in minutes. Whether you're a brand, educator, or creator — your digital actor becomes the face that works 24/7, delivering your message anywhere online.</p>
+        </div>
+    </section>
+
+    <!-- Modal -->
+    <div class="modal" id="waitlistModal">
+        <div class="modal-content">
+            <h2 class="modal-header">Join the Waitlist</h2>
+            <div id="messageContainer"></div>
+            <form id="waitlistForm">
+                <div class="form-group">
+                    <label for="name">Name</label>
+                    <input type="text" id="name" name="name" required>
+                </div>
+                <div class="form-group">
+                    <label for="email">Best Email</label>
+                    <input type="email" id="email" name="email" required>
+                </div>
+                <div class="form-group">
+                    <label for="source">How did you discover us?</label>
+                    <select id="source" name="source" required>
+                        <option value="">Select source</option>
+                        <option value="Twitter">Twitter</option>
+                        <option value="Reddit">Reddit</option>
+                        <option value="Friend">Friend</option>
+                        <option value="Search">Search Engine</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="btn-submit">Submit</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Supabase
+        const { createClient } = supabase;
+        const supabaseClient = createClient(
+            'https://ceccojjvzimljcdltjxy.supabase.co',
+            'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlY2Nvamp2emltbGpjZGx0anh5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTI2MTQyODksImV4cCI6MjA2ODE5MDI4OX0.rDgh2V46RnqpD7A92VEwfQC-4SzVindxQKHYwDCPNvE'
+        );
+
+        function openModal() {
+            document.getElementById('waitlistModal').classList.add('active');
+            document.getElementById('messageContainer').innerHTML = '';
+            document.getElementById('waitlistForm').reset();
+        }
+
+        function closeModal() {
+            document.getElementById('waitlistModal').classList.remove('active');
+        }
+
+        // Close modal on outside click
+        document.getElementById('waitlistModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+
+        // Form submission
+        document.getElementById('waitlistForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const messageContainer = document.getElementById('messageContainer');
+            const submitBtn = e.target.querySelector('.btn-submit');
+            
+            // Disable submit button
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Submitting...';
+            
+            const formData = {
+                name: document.getElementById('name').value,
+                email: document.getElementById('email').value,
+                source: document.getElementById('source').value
+            };
+
+            try {
+                const { data, error } = await supabaseClient
+                    .from('waitlist')
+                    .insert([formData]);
+
+                if (error) throw error;
+
+                // Clear form and show success message
+                document.getElementById('waitlistForm').style.display = 'none';
+                messageContainer.innerHTML = `
+                    <div class="message success" style="text-align: center; padding: calc(var(--grid-unit) * 4);">
+                        <h3 style="font-family: 'Orbitron', sans-serif; font-size: 24px; margin-bottom: calc(var(--grid-unit) * 2); color: var(--monkey-primary);">Thank You for Joining!</h3>
+                        <p style="font-size: 18px; line-height: 1.8; margin-bottom: calc(var(--grid-unit) * 2);">
+                            You're now on the waitlist! We'll notify you before launch so you can experience MonkeyFace before everyone else.
+                        </p>
+                        <p style="font-size: 16px; color: var(--text-secondary);">
+                            Follow <a href="https://twitter.com/monkeyfaceai" target="_blank" style="color: var(--monkey-primary); text-decoration: none; font-weight: 700;">@monkeyfaceai</a> on Twitter for the fastest updates.
+                        </p>
+                    </div>
+                `;
+                
+                setTimeout(() => {
+                    closeModal();
+                    document.getElementById('waitlistForm').style.display = 'block';
+                    messageContainer.innerHTML = '';
+                }, 5000);
+            } catch (error) {
+                console.error('Error:', error);
+                let errorMessage = 'An error occurred. Please try again.';
+                
+                if (error.code === '23505') {
+                    errorMessage = 'This email is already on the waitlist!';
+                }
+                
+                messageContainer.innerHTML = `<div class="message error">${errorMessage}</div>`;
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Submit';
+            }
+        });
+    </script>
+</body>
+</html>
